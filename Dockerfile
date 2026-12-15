@@ -43,6 +43,8 @@ RUN curl -fsSL https://bun.sh/install | bash
 
 ENV PATH="/root/.bun/bin:/code/.venv/bin:$PATH"
 
+RUN cd /code/dashboard && bun install --frozen-lockfile
+
 COPY cli_wrapper.sh /usr/bin/pasarguard-cli
 RUN chmod +x /usr/bin/pasarguard-cli
 
