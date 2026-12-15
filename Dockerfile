@@ -16,12 +16,12 @@ WORKDIR /build
 
 COPY uv.lock pyproject.toml /build/
 
-RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+RUN --mount=type=cache,id=s/6e4398cc-eba9-4f52-a651-c174ec0bbaa7-/root/.cache/uv,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
 
 ADD . /build
 
-RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
+RUN --mount=type=cache,id=s/6e4398cc-eba9-4f52-a651-c174ec0bbaa7-/root/.cache/uv,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
 
