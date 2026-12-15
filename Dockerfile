@@ -1,7 +1,10 @@
+
 ARG PYTHON_VERSION=3.14
 
 FROM ghcr.io/astral-sh/uv:python$PYTHON_VERSION-bookworm-slim AS builder
+
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_PYTHON_DOWNLOADS=0
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
@@ -9,31 +12,35 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libc6-dev \
     && rm -rf /var/lib/apt/lists/*
 
-ENV UV_PYTHON_DOWNLOADS=0
-
 WORKDIR /build
+
 COPY uv.lock pyproject.toml /build/
-RUN --mount=type=cache,id=s/6e4398cc-eba9-4f52-a651-c174ec0bbaa7-/root/.cache/uv,target=/root/.cache/uv \
+
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev
+
 ADD . /build
-RUN --mount=type=cache,id=s/6e4398cc-eba9-4f52-a651-c174ec0bbaa7-/root/.cache/uv,target=/root/.cache/uv \
+
+RUN --mount=type=cache,id=uv-cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 
 
 FROM python:$PYTHON_VERSION-slim-bookworm
 
 COPY --from=builder /build /code
+
 WORKDIR /code
 
-ENV PATH="/code/.venv/bin:$PATH"
-
-# Keep the runtime trust store explicit. Outbound notification clients use it
-# without replacing Python's process-wide SSLContext.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
+    bash \
     && update-ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL https://bun.sh/install | bash
+
+ENV PATH="/root/.bun/bin:/code/.venv/bin:$PATH"
 
 COPY cli_wrapper.sh /usr/bin/pasarguard-cli
 RUN chmod +x /usr/bin/pasarguard-cli
@@ -41,7 +48,6 @@ RUN chmod +x /usr/bin/pasarguard-cli
 COPY tui_wrapper.sh /usr/bin/pasarguard-tui
 RUN chmod +x /usr/bin/pasarguard-tui
 
-# Copy healthcheck script
 COPY healthcheck.sh /code/healthcheck.sh
 RUN chmod +x /code/healthcheck.sh
 
